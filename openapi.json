@@ -1,0 +1,237 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SitePulse SEO, Metadata and Tech Stack Extractor API",
+    "version": "1.0.0",
+    "description": "SitePulse analyzes any public web page and returns SEO metadata, Open Graph and Twitter Card tags, JSON-LD structured data, headings, content statistics, an SEO audit score with grade, detected technology stack, security headers audit and categorized links. Includes SSRF protection and batch analysis of up to 10 URLs."
+  },
+  "servers": [
+    {
+      "url": "https://sitepulse-api.mailguard-edge.workers.dev",
+      "description": "Production edge server"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Check that the SitePulse API service is running and healthy",
+        "description": "Returns the current health status, service identifier and version number of the SitePulse API.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "The service is healthy and ready to accept analysis requests"
+          }
+        }
+      }
+    },
+    "/v1/extract": {
+      "get": {
+        "operationId": "extractSeoMetadata",
+        "summary": "Extract SEO metadata, social tags, headings and an SEO audit score",
+        "description": "Fetches the given URL and returns title, meta description, canonical, robots, language, Open Graph and Twitter Card tags, JSON-LD structured data, headings, content statistics and an SEO audit score from 0 to 100 with a letter grade.",
+        "tags": [
+          "SEO Analysis"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "The full public website URL to analyze, for example https://example.com",
+            "schema": {
+              "type": "string",
+              "example": "https://example.com"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SEO metadata and audit report for the requested page was generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The url parameter is missing, invalid, uses a non-http scheme or points to a blocked private host"
+          },
+          "502": {
+            "description": "The target website could not be reached because of a DNS, TLS, network or redirect error"
+          },
+          "504": {
+            "description": "The target website did not respond within the 10 second fetch timeout limit"
+          }
+        }
+      }
+    },
+    "/v1/tech": {
+      "get": {
+        "operationId": "detectTechnologies",
+        "summary": "Detect the technology stack and audit security headers of a website",
+        "description": "Detects frameworks, CMS platforms, CDN providers, analytics tools, payment providers and web servers from HTTP headers and HTML signatures, and returns a security headers audit with a score from 0 to 100.",
+        "tags": [
+          "Technology Detection"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "The full public website URL to analyze, for example https://example.com",
+            "schema": {
+              "type": "string",
+              "example": "https://example.com"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detected technologies and security headers audit were returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The url parameter is missing, invalid, uses a non-http scheme or points to a blocked private host"
+          },
+          "502": {
+            "description": "The target website could not be reached because of a DNS, TLS, network or redirect error"
+          },
+          "504": {
+            "description": "The target website did not respond within the 10 second fetch timeout limit"
+          }
+        }
+      }
+    },
+    "/v1/links": {
+      "get": {
+        "operationId": "extractLinks",
+        "summary": "Extract and categorize all links found on a web page",
+        "description": "Fetches the given URL and returns deduplicated links grouped into internal, external, social networks, mailto, tel and RSS or Atom feeds, together with total counts for each group.",
+        "tags": [
+          "Link Analysis"
+        ],
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "description": "The full public website URL to analyze, for example https://example.com",
+            "schema": {
+              "type": "string",
+              "example": "https://example.com"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categorized links and link counts for the requested page were returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The url parameter is missing, invalid, uses a non-http scheme or points to a blocked private host"
+          },
+          "502": {
+            "description": "The target website could not be reached because of a DNS, TLS, network or redirect error"
+          },
+          "504": {
+            "description": "The target website did not respond within the 10 second fetch timeout limit"
+          }
+        }
+      }
+    },
+    "/v1/batch": {
+      "post": {
+        "operationId": "batchExtractSeoMetadata",
+        "summary": "Run SEO metadata extraction for up to 10 URLs in a single request",
+        "description": "Accepts a JSON body with a urls array containing up to 10 URLs, analyzes them in parallel and returns the extraction result or error for each URL along with success and failure counts.",
+        "tags": [
+          "SEO Analysis"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "urls"
+                ],
+                "properties": {
+                  "urls": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "https://example.com",
+                      "https://github.com"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch analysis finished and per-URL results were returned successfully"
+          },
+          "400": {
+            "description": "The request body is not valid JSON"
+          },
+          "422": {
+            "description": "The urls array is missing, empty, contains non-string items or has more than 10 URLs"
+          }
+        }
+      }
+    },
+    "/v1/stats": {
+      "get": {
+        "operationId": "serviceStats",
+        "summary": "Get SitePulse service capabilities, limits and supported technology signatures",
+        "description": "Returns the list of service capabilities, available endpoints, request limits, version and the number of supported technology detection signatures.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service capabilities and statistics were returned successfully"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openApiSpec",
+        "summary": "Download the OpenAPI 3.0.3 specification document for this API",
+        "description": "Returns the machine readable OpenAPI 3.0.3 specification describing all SitePulse endpoints, parameters and responses.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI specification document was returned successfully"
+          }
+        }
+      }
+    }
+  }
+}
